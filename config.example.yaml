@@ -1,0 +1,33 @@
+settings:
+  currency: "INR"
+  default_max_price: 50000
+  sweet_spot_price: 45000
+  flash_drop_percent: 5.0
+  flash_drop_amount: 2000
+  alert_cooldown_hours: 12
+  request_timeout: 20
+  delay_min_seconds: 1.5
+  delay_max_seconds: 3.5
+
+watchlist:
+  - id: "EXAMPLE_AMAZON_ID"
+    name: "Example Product (Amazon.in)"
+    url: "https://www.amazon.in/dp/B000000000"
+    max_price: 50000
+
+  - id: "EXAMPLE_FLIPKART_ID"
+    name: "Example Product (Flipkart)"
+    url: "https://www.flipkart.com/example-product/p/itm0000000000000?pid=EXAMPLE_FLIPKART_ID"
+    max_price: 50000
+
+discovery:
+  enabled: false
+  max_price: 50000
+  search_max_price: 60000
+  max_results_per_query: 10
+  max_recheck_discovered: 15
+  preferred_brands: []
+  excluded_keywords:
+    - "renewed"
+    - "refurbished"
+  queries: []

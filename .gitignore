@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.swp
+.venv/
+venv/
+.env
+config.yaml
+data/state.json
+data/termux_state.json
+state-repo/

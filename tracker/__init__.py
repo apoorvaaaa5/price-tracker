@@ -1,0 +1,1 @@
+"""Laptop price tracker package."""

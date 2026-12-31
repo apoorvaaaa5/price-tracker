@@ -1,0 +1,75 @@
+name: Price Tracker
+
+on:
+  workflow_dispatch:
+
+jobs:
+  track-prices:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
+
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: playwright install chromium
+
+      - name: Install Playwright system deps
+        run: playwright install-deps chromium || true
+
+      - name: Load private config and state
+        env:
+          CONFIG_YAML: ${{ secrets.CONFIG_YAML }}
+          STATE_REPO_PAT: ${{ secrets.STATE_REPO_PAT }}
+        run: |
+          if [ -z "$CONFIG_YAML" ]; then
+            echo "ERROR: CONFIG_YAML secret is empty."
+            exit 1
+          fi
+          printf '%s\n' "$CONFIG_YAML" > config.yaml
+          mkdir -p data
+          if [ -n "$STATE_REPO_PAT" ]; then
+            git clone "https://x-access-token:${STATE_REPO_PAT}@github.com/apoorvaaaa5/price-tracker-state.git" state-repo
+            if [ -f state-repo/state.json ]; then
+              cp state-repo/state.json data/state.json
+            fi
+          fi
+
+      - name: Run price tracker
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python main.py --stores flipkart,lenovo --quiet
+
+      - name: Save updated state to private repo
+        env:
+          STATE_REPO_PAT: ${{ secrets.STATE_REPO_PAT }}
+        run: |
+          if [ -n "$STATE_REPO_PAT" ] && [ -f data/state.json ] && [ -d state-repo ]; then
+            cp data/state.json state-repo/state.json
+            cd state-repo
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git checkout -B main
+            if [ -n "$(git status --porcelain state.json)" ]; then
+              git add state.json
+              git commit -m "Update price tracking state"
+              git push -u origin main
+            fi
+          fi
